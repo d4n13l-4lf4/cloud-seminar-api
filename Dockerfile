@@ -9,7 +9,7 @@ WORKDIR /app
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 
 # Copy dependency specification and lockfile first for layer caching
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock README.md ./
 # Install locked production dependencies without installing the local project yet
 RUN uv sync --frozen --no-dev --no-install-project
 
@@ -30,10 +30,9 @@ COPY --from=builder /app/.venv /app/.venv
 # Copy only the cspi package source code from the builder stage
 COPY --from=builder /app/src ./src
 
-ARG PORT=8000
-
 # Document the default container port
-EXPOSE 8000
+ENV PORT=8089
+EXPOSE 8089
 
 # Start Uvicorn using the configured port
-CMD ["sh", "-c", "uvicorn cspi.main:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "uvicorn csapi.main:app --host 0.0.0.0 --port ${PORT}"]
