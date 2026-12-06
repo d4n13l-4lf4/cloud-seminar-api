@@ -19,3 +19,5 @@ set-connection-secret:
       --value "$DATABASE_CONNECTION_STRING"
 tf-init:
 	dotenvx run -f .env.tf -- terraform -chdir=$(TF_BASE_DIR)/environments/$(ENV) init -backend-config=backend-config.hcl
+tf-validate:
+	dotenvx run -f .env.tf -- terraform -chdir=$(TF_BASE_DIR)/environments/$(ENV) validate

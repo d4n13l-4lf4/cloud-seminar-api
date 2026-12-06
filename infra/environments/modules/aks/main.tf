@@ -15,8 +15,7 @@ resource "azurerm_user_assigned_identity" "api" {
 
 resource "azurerm_federated_identity_credential" "api" {
   name = "${var.name_prefix}-api-federation"
-  resource_group_name = var.resource_group_name
-  parent_id = azurerm_user_assigned_identity.api.id
+  user_assigned_identity_id = azurerm_user_assigned_identity.api.id
 
   issuer = azurerm_kubernetes_cluster.main.oidc_issuer_url
   subject = "system:serviceaccount:default:api-sa"
@@ -29,10 +28,12 @@ resource "azurerm_role_assignment" "api_keyvault_reader" {
   scope = var.azure_key_vault_id
   role_definition_name = "Key Vault Secrets User"
   principal_id = azurerm_user_assigned_identity.api.principal_id
+
+  skip_service_principal_aad_check = true
 }
 
 resource "azurerm_role_assignment" "aks_network_contributor" {
-  scope = var.virtual_network_id
+  scope = var.azure_subnet_id
   role_definition_name = "Network Contributor"
   principal_id = azurerm_user_assigned_identity.aks.principal_id
 
@@ -49,8 +50,6 @@ resource "azurerm_kubernetes_cluster" "main" {
 
   kubernetes_version = var.kubernetes_version
 
-  vnet_subnet_id = var.azure_subnet_id
-
   identity {
     type = "UserAssigned"
     identity_ids = [
@@ -62,13 +61,16 @@ resource "azurerm_kubernetes_cluster" "main" {
     name = "system"
     vm_size = var.node_vm_size
     node_count = var.node_count
-
-    mode = "System"
     type = "VirtualMachineScaleSets"
     os_sku = "Ubuntu"
+    vnet_subnet_id = var.azure_subnet_id
     os_disk_size_gb = 64
     max_pods = 30
     temporary_name_for_rotation = "sysrotate"
+  }
+
+  node_provisioning_profile {
+    mode = "Manual"
   }
 
   network_profile {
