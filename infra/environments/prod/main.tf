@@ -53,17 +53,17 @@ module "postgresql" {
   providers = {
     azurerm = azurerm
   }
-  count = 0
-
   source = "../modules/database"
   project_name = local.project_name
   location = local.location
   postgresql_sku = local.postgresql_sku
   resource_group_name = azurerm_resource_group.main.name
+  /*
   allowed_ip = {
     start_ip_address = var.public_ip
     end_ip_address = var.public_ip
   }
+  */
   postgresql_admin_pwd = var.postgresql_admin_pwd
   virtual_network_id = module.networking.azure_virtual_network_id
   azure_subnet_id = module.networking.azure_subnet_two_id
