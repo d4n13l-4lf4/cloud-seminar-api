@@ -6,7 +6,7 @@ variable "project_name" {
 variable "postgresql_sku" {
   description = "PostgresSQL Flexible Server SKU available in North Central US"
   type = string
-  default = "Standard_D2s_v3"
+  default = "GP_Standard_D2s_v3"
 }
 
 variable "location" {
