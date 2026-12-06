@@ -16,7 +16,7 @@ set-connection-secret:
 	az keyvault secret set \
       --vault-name cloud-seminar-7839-kv \
       --name database-connection-string \
-      --value "$DATABASE_CONNECTION_STRING"
+      --value "$(DATABASE_CONNECTION_STRING)"
 tf-init:
 	dotenvx run -f .env.tf -- terraform -chdir=$(TF_BASE_DIR)/environments/$(ENV) init -backend-config=backend-config.hcl
 tf-validate:

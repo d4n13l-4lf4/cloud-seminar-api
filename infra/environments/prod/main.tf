@@ -35,7 +35,6 @@ module "aks" {
   providers = {
     azurerm = azurerm
   }
-  count = 0
   source = "../modules/aks"
   name_prefix = local.project_name
   location = local.location
