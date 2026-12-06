@@ -19,7 +19,7 @@ jobs:
   # 1. Deploy infrastructure using Terraform
   deploy-infrastructure:
     name: Deploy Azure Infrastructure
-    if: false
+    if: true
     permissions:
       contents: read
       id-token: write
