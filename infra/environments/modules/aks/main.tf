@@ -67,6 +67,12 @@ resource "azurerm_kubernetes_cluster" "main" {
     os_disk_size_gb = 64
     max_pods = 30
     temporary_name_for_rotation = "sysrotate"
+
+    upgrade_settings {
+      max_surge = "10%"
+      drain_timeout_in_minutes = 0
+      node_soak_duration_in_minutes = 0
+    }
   }
 
   node_provisioning_profile {
