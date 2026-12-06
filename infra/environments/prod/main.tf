@@ -39,6 +39,7 @@ module "aks" {
   name_prefix = local.project_name
   location = local.location
   node_vm_size = local.node_vm_size
+  node_count = local.node_count
   kubernetes_version = null
   resource_group_name = azurerm_resource_group.main.name
   virtual_network_id = module.networking.azure_virtual_network_id
