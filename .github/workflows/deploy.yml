@@ -1,0 +1,88 @@
+
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  # 1. Deploy infrastructure using Terraform
+  deploy-infrastructure:
+    name: Deploy Azure Infrastructure
+
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+
+    uses: d4n13l-4lf4/github-workflows/.github/workflows/deploy_azure.yml@v0.0.8
+    with:
+      aws_region: ${{ vars.AWS_REGION }}
+      aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
+      terraform_base_dir: "infra"
+      # Docker image details from the build workflow
+      #container_image_name: ${{ needs.build.outputs.image_name }}
+      #container_image: ${{ needs.build.outputs.image_uri }}
+      #container_tag: ${{ needs.build.outputs.image_tag }}
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_SECRETS_JSON: ${{ secrets.TF_SECRETS_JSON }}
+  # 1. Build and publish Docker image
+  build-and-publish:
+    name: Build and Publish Docker Image
+    if: false
+    needs: deploy-infrastructure
+
+    permissions:
+      contents: read
+      packages: write
+
+    uses: d4n13l-4lf4/cloud-seminar-api/.github/workflows/publish-docker.yml@main
+    with:
+      image_name: ${{ vars.IMAGE_NAME }}
+      context: .
+      platforms: linux/amd64,linux/arm64
+
+  deploy-application:
+    name: Deploy Application
+    if: false
+    needs:
+      - build-and-publish
+      - deploy-infrastructure
+
+    permissions:
+      contents: read
+      id-token: write
+
+    uses: d4n13l-4lf4/cloud-seminar-api/.github/workflows/deploy-helm.yml@main
+
+    with:
+      image_repository: ${{ needs.build-and-publish.outputs.image_name }}
+      image_tag: ${{ needs.build-and-publish.outputs.image_tag }}
+
+      azure_resource_group: ${{ vars.AZURE_RESOURCE_GROUP }}
+      aks_cluster_name: ${{ vars.AKS_CLUSTER_NAME }}
+
+      api_identity_client_id: ${{ vars.API_IDENTITY_CLIENT_ID }}
+      key_vault_name: ${{ vars.KEY_VAULT_NAME }}
+
+      chart_path: ./helm/rest-api
+      release_name: cloud-seminar-api
+      namespace: default
+
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

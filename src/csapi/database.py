@@ -17,7 +17,7 @@ def get_database_uri() -> str:
     Accepts both ``postgresql://`` and ``postgresql+asyncpg://`` schemes and
     normalizes to the asyncpg driver required by the async engine.
     """
-    uri = os.environ["NEON_DB_CONNECTION_URI"]
+    uri = os.environ["DATABASE_CONNECTION_STRING"]
     if uri.startswith("postgresql://"):
         uri = uri.replace("postgresql://", "postgresql+asyncpg://", 1)
     return uri

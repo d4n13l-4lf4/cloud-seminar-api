@@ -1,0 +1,114 @@
+
+name: Deploy Helm Chart
+
+on:
+  workflow_call:
+    inputs:
+      image_repository:
+        description: GHCR image repository, without tag
+        required: true
+        type: string
+
+      image_tag:
+        description: Image tag to deploy
+        required: true
+        type: string
+
+      azure_resource_group:
+        required: true
+        type: string
+
+      aks_cluster_name:
+        required: true
+        type: string
+
+      chart_path:
+        required: false
+        type: string
+        default: ./helm/rest-api
+
+      release_name:
+        required: false
+        type: string
+        default: cloud-seminar-api
+
+      namespace:
+        required: false
+        type: string
+        default: default
+
+      api_identity_client_id:
+        required: true
+        type: string
+
+      key_vault_name:
+        required: true
+        type: string
+
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy to AKS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Get AKS credentials
+        run: |
+          az aks get-credentials \
+            --resource-group "${{ inputs.azure_resource_group }}" \
+            --name "${{ inputs.aks_cluster_name }}" \
+            --overwrite-existing
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.1
+
+      - name: Validate Helm chart
+        run: |
+          helm lint "${{ inputs.chart_path }}"
+
+      - name: Deploy application
+        run: |
+          helm upgrade --install "${{ inputs.release_name }}" \
+            "${{ inputs.chart_path }}" \
+            --namespace "${{ inputs.namespace }}" \
+            --create-namespace \
+            --wait \
+            --timeout 5m \
+            --set-string image.repository="${{ inputs.image_repository }}" \
+            --set-string image.tag="${{ inputs.image_tag }}" \
+            --set-string serviceAccount.clientId="${{ inputs.api_identity_client_id }}" \
+            --set-string keyVault.name="${{ inputs.key_vault_name }}" \
+            --set-string keyVault.tenantId="${{ secrets.AZURE_TENANT_ID }}"
+
+      - name: Check deployment
+        run: |
+          kubectl rollout status \
+            deployment/${{ inputs.release_name }} \
+            --namespace "${{ inputs.namespace }}" \
+            --timeout=300s
+
+          kubectl get pods --namespace "${{ inputs.namespace }}"
+          kubectl get services --namespace "${{ inputs.namespace }}"

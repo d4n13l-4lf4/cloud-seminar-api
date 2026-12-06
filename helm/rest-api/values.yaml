@@ -1,0 +1,28 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/OWNER/REPOSITORY
+  tag: latest
+  pullPolicy: Always
+
+containerPort: 8089
+
+service:
+  type: LoadBalancer
+  port: 80
+
+serviceAccount:
+  create: true
+  name: api-sa
+  clientId: ""
+
+keyVault:
+  enabled: true
+  name: ""
+  tenantId: ""
+  secretName: "database-connection-string"
+  kubernetesSecretName: "database-connection-string"
+  secretKey: DATABASE_CONNECTION_STRING
+
+envVars:
+  databaseConnectionString: DATABASE_CONNECTION_STRING

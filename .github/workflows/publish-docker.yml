@@ -2,33 +2,61 @@
 name: Build and Publish Docker Image
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - 'v*'
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      image_name:
+        description: Docker image name
+        required: true
+        type: string
 
+      context:
+        description: Docker build context
+        required: false
+        type: string
+        default: .
+
+      platforms:
+        description: Target Docker platforms
+        required: false
+        type: string
+        default: linux/amd64,linux/arm64
+    outputs:
+      image_name:
+        description: Full Docker image name
+        value: ${{ jobs.build-and-push.outputs.image_name }}
+
+      image_uri:
+        description: Full Docker image URI including tag
+        value: ${{ jobs.build-and-push.outputs.image_uri }}
+
+      image_tag:
+        description: Docker image tag
+        value: ${{ jobs.build-and-push.outputs.image_tag }}
 permissions:
   contents: read
   packages: write
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ vars.IMAGE_NAME }}
 
 jobs:
   build-and-push:
+    name: Build and Publish
     runs-on: ubuntu-latest
-
+    outputs:
+      image_name: ${{ steps.image.outputs.name }}
+      image_uri: ${{ steps.image.outputs.uri }}
+      image_tag: ${{ steps.image.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Validate image name
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
         run: |
           if [ -z "$IMAGE_NAME" ]; then
-            echo "Error: IMAGE_NAME repository variable is not configured"
+            echo "Error: image_name is required"
             exit 1
           fi
 
@@ -36,10 +64,13 @@ jobs:
         id: image
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
-          IMAGE="${IMAGE_NAME,,}"
+          IMAGE="${{ inputs.image_name }}"
+          IMAGE_NAME="ghcr.io/${OWNER}/${IMAGE,,}"
+          IMAGE_TAG="${GITHUB_SHA::12}"
 
-          echo "name=${REGISTRY}/${OWNER}/${IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "name=${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "uri=${IMAGE_NAME}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -54,9 +85,9 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ inputs.context }}
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ inputs.platforms }}
           tags: |
             ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
           cache-from: type=gha
