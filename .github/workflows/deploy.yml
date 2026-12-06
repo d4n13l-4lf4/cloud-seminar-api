@@ -42,7 +42,7 @@ jobs:
   # 1. Build and publish Docker image
   build-and-publish:
     name: Build and Publish Docker Image
-    if: false
+    if: true
     needs: deploy-infrastructure
 
     permissions:
@@ -57,7 +57,7 @@ jobs:
 
   deploy-application:
     name: Deploy Application
-    if: false
+    if: true
     needs:
       - build-and-publish
       - deploy-infrastructure

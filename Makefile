@@ -6,9 +6,9 @@ docker:
 	docker build --build-arg PORT=8089 -t daaghub/csapi:0.0.1-beta.1 .
 run-docker:
 	docker run --rm --env-file .env.docker -p 8089:8089 daaghub/csapi:0.0.1-beta.1
-retrieve_identity_client_id:
+retrieve-identity-client-id:
 	az identity show \
-      --resource-group cloud-seminar-7839 \
+      --resource-group $(RESOURCE_GROUP_NAME) \
       --name cloud-seminar-7839-api-identity \
       --query clientId \
       --output tsv
@@ -17,6 +17,12 @@ set-connection-secret:
       --vault-name cloud-seminar-7839-kv \
       --name database-connection-string \
       --value "$(DATABASE_CONNECTION_STRING)"
+aks-get-credentials:
+	az aks get-credentials \
+      --resource-group $(RESOURCE_GROUP_NAME) \
+      --name $(AKS_CLUSTER_NAME) \
+      --context az-aks \
+      --overwrite-existing
 tf-init:
 	dotenvx run -f .env.tf -- terraform -chdir=$(TF_BASE_DIR)/environments/$(ENV) init -backend-config=backend-config.hcl
 tf-validate:
